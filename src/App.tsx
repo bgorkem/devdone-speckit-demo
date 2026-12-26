@@ -65,10 +65,11 @@ export default function App() {
           <label htmlFor="search-pairs">Search pairs</label>
           <input
             id="search-pairs"
-            type="search"
+            type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             aria-label="Search pairs"
+            autoComplete="off"
           />
         </div>
 
@@ -119,8 +120,8 @@ export default function App() {
         </thead>
         <tbody>
           {visiblePairs.map((pair) => (
-            <tr key={pair.symbol} aria-label={pair.symbol}>
-              <td>{pair.symbol}</td>
+            <tr key={pair.symbol}>
+              <td aria-label={pair.symbol}>{pair.symbol}</td>
               <td>{`Group ${pair.group}`}</td>
               <td>{`Bid ${pair.bid}`}</td>
               <td>{`Ask ${pair.ask}`}</td>
