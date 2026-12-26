@@ -50,3 +50,5 @@ Required repository secret: `DEVDONE_MODEL_API_KEY`.
 
 Optional repository variables: `DEVDONE_MODEL`, `DEVDONE_MODEL_BASE_URL`,
 `DEVDONE_MODEL_BUDGET_TOKENS`, `DEVDONE_BUILDER_MODEL`.
+When `DEVDONE_MODEL_BUDGET_TOKENS` is unset, the gate uses `128000` so the
+full Spec Kit criterion list can finish.

@@ -119,7 +119,7 @@ export default function App() {
         </thead>
         <tbody>
           {visiblePairs.map((pair) => (
-            <tr key={pair.symbol}>
+            <tr key={pair.symbol} aria-label={pair.symbol}>
               <td>{pair.symbol}</td>
               <td>{`Group ${pair.group}`}</td>
               <td>{`Bid ${pair.bid}`}</td>
