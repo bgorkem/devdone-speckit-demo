@@ -1,0 +1,99 @@
+name: DevDone Gate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  gate:
+    name: DevDone Loop 5 gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      DEVDONE_MODEL_API_KEY: ${{ secrets.DEVDONE_MODEL_API_KEY }}
+      DEVDONE_MODEL: ${{ vars.DEVDONE_MODEL }}
+      DEVDONE_MODEL_BASE_URL: ${{ vars.DEVDONE_MODEL_BASE_URL }}
+      DEVDONE_MODEL_BUDGET_TOKENS: ${{ vars.DEVDONE_MODEL_BUDGET_TOKENS }}
+      DEVDONE_BUILDER_MODEL: ${{ vars.DEVDONE_BUILDER_MODEL }}
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install app dependencies
+        run: npm ci
+
+      - name: Install DevDone
+        run: |
+          mkdir -p "$RUNNER_TEMP/devdone-tool"
+          npm install --prefix "$RUNNER_TEMP/devdone-tool" devdone@0.1.0
+          echo "$RUNNER_TEMP/devdone-tool/node_modules/.bin" >> "$GITHUB_PATH"
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build and start Vite preview
+        run: |
+          npm run build
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/preview.log 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl -sf -o /dev/null http://127.0.0.1:4173/; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/preview.log
+          exit 1
+
+      - name: Run the DevDone gate
+        id: verify
+        run: |
+          set +e
+          devdone verify --mode gate --spec specs/001-fx-watchlist --pr "$PR_NUMBER" --url http://127.0.0.1:4173 --out .devdone/proof --post --metrics .devdone/metrics.jsonl --json > /tmp/devdone-verify.json
+          code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Upload the proof bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: devdone-proof
+          path: |
+            .devdone/proof
+            .devdone/metrics.jsonl
+          if-no-files-found: ignore
+
+      - name: Verify the evidence bundle
+        if: always()
+        run: |
+          DIGEST=$(node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const summary = JSON.parse(readFileSync("/tmp/devdone-verify.json", "utf8"));
+            if (!summary.manifestSha256) {
+              console.error("verify JSON is missing manifestSha256");
+              process.exit(1);
+            }
+            process.stdout.write(summary.manifestSha256);
+          ')
+          echo "Bundle digest: $DIGEST"
+          devdone verify-bundle .devdone/proof --commit "$GITHUB_SHA" --spec specs/001-fx-watchlist/spec.md --digest "$DIGEST"
+
+      - name: Fail if verify exited non-zero
+        if: always()
+        run: |
+          code="${{ steps.verify.outputs.exit_code }}"
+          echo "DevDone exit code: ${code:-missing}"
+          if [ "$code" != "0" ]; then
+            exit 1
+          fi
