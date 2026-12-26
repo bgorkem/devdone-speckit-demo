@@ -1,7 +1,7 @@
 # FX Watchlist & Filter Board
 
 Independent GitHub Spec Kit test repository for the published npm package
-[`devdone@0.1.0`](https://www.npmjs.com/package/devdone). The app is a
+[`devdone@0.1.1`](https://www.npmjs.com/package/devdone). The app is a
 deterministic React + Vite + TypeScript board used by the Spec Kit feature
 `specs/001-fx-watchlist`.
 
@@ -30,14 +30,14 @@ Open `http://127.0.0.1:4173`.
 ## Spec parse
 
 ```bash
-npx -y devdone@0.1.0 parse --spec specs/001-fx-watchlist
-npx -y devdone@0.1.0 parse --spec specs/001-fx-watchlist --format spec-kit
+npx -y devdone@0.1.1 parse --spec specs/001-fx-watchlist
+npx -y devdone@0.1.1 parse --spec specs/001-fx-watchlist --format spec-kit
 ```
 
 ## Pull request gate
 
 `.github/workflows/devdone-gate.yml` runs on `pull_request`. It installs
-`devdone@0.1.0` from npm in a separate tool directory, builds the app, serves
+`devdone@0.1.1` from npm in a separate tool directory, builds the app, serves
 Vite preview on `http://127.0.0.1:4173`, and runs:
 
 ```bash
