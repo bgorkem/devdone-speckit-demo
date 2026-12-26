@@ -31,5 +31,6 @@
 
 ## Notes
 
-- Unstructured Edge Cases were omitted so `devdone@0.1.0` does not mark them `unsupported`. Boundary behavior is covered by the Given/When/Then scenarios and Assumptions.
+- Unstructured Edge Cases were omitted so `devdone@0.1.1` does not mark them `unsupported`. Boundary behavior is covered by the Given/When/Then scenarios and Assumptions.
+- Functional requirements are short MUST statements. Acceptance scenarios keep one check per behavior, including `GBP/USD` so the pair locator stays covered.
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`
