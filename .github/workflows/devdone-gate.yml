@@ -2,98 +2,67 @@ name: DevDone Gate
 
 on:
   pull_request:
+    branches: [main]
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   gate:
-    name: DevDone Loop 5 gate
+    name: Verify FX Watchlist with DevDone 0.2.0
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == github.repository_owner &&
+      github.actor == github.repository_owner
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      GH_TOKEN: ${{ github.token }}
-      PR_NUMBER: ${{ github.event.pull_request.number }}
-      DEVDONE_MODEL_API_KEY: ${{ secrets.DEVDONE_MODEL_API_KEY }}
-      DEVDONE_MODEL: ${{ vars.DEVDONE_MODEL }}
-      DEVDONE_MODEL_BASE_URL: ${{ vars.DEVDONE_MODEL_BASE_URL }}
-      DEVDONE_MODEL_BUDGET_TOKENS: ${{ vars.DEVDONE_MODEL_BUDGET_TOKENS || '128000' }}
-      DEVDONE_BUILDER_MODEL: ${{ vars.DEVDONE_BUILDER_MODEL }}
+    timeout-minutes: 12
     steps:
-      - name: Check out the pull request
-        uses: actions/checkout@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-
-      - name: Install app dependencies
-        run: npm ci
-
-      - name: Install DevDone
+      - name: Build the static app
         run: |
-          mkdir -p "$RUNNER_TEMP/devdone-tool"
-          npm install --prefix "$RUNNER_TEMP/devdone-tool" devdone@0.1.1
-          echo "$RUNNER_TEMP/devdone-tool/node_modules/.bin" >> "$GITHUB_PATH"
-
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Build and start Vite preview
-        run: |
+          npm ci --ignore-scripts
           npm run build
-          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/preview.log 2>&1 &
-          for _ in $(seq 1 30); do
-            if curl -sf -o /dev/null http://127.0.0.1:4173/; then
-              exit 0
-            fi
-            sleep 1
-          done
-          cat /tmp/preview.log
-          exit 1
 
-      - name: Run the DevDone gate
-        id: verify
+      - name: Install published DevDone from npm
         run: |
-          set +e
-          devdone verify --mode gate --spec specs/001-fx-watchlist --pr "$PR_NUMBER" --url http://127.0.0.1:4173 --out .devdone/proof --post --metrics .devdone/metrics.jsonl --json > /tmp/devdone-verify.json
-          code=$?
-          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
-          exit 0
+          npm install --prefix "$RUNNER_TEMP/devdone-tool" --ignore-scripts --no-audit --no-fund devdone@0.2.0
+          "$RUNNER_TEMP/devdone-tool/node_modules/.bin/devdone" --help
 
-      - name: Upload the proof bundle
+      - name: Verify the Spec Kit requirements with GPT-5.4
+        env:
+          DEVDONE_MODEL_API_KEY: ${{ secrets.DEVDONE_MODEL_API_KEY }}
+          DEVDONE_MODEL: gpt-5.4
+          DEVDONE_MODEL_INPUT_USD_PER_MILLION: "2.50"
+          DEVDONE_MODEL_CACHED_INPUT_USD_PER_MILLION: "0.25"
+          DEVDONE_MODEL_OUTPUT_USD_PER_MILLION: "15"
+          DEVDONE_EXPLORE_MAX_CENTS: "50"
+          DEVDONE_MODEL_BUDGET_TOKENS: ${{ vars.DEVDONE_MODEL_BUDGET_TOKENS || '128000' }}
+          DEVDONE_EXPLORATION_BROWSER: chrome
+        run: |
+          "$RUNNER_TEMP/devdone-tool/node_modules/.bin/devdone" verify \
+            --spec specs/001-fx-watchlist/spec.md --app-dir dist \
+            --out "$RUNNER_TEMP/devdone-evidence" > "$RUNNER_TEMP/devdone-result.txt"
+
+      - name: Show verdicts and usage in the job summary
+        if: always()
+        run: |
+          if test -s "$RUNNER_TEMP/devdone-result.txt"; then
+            echo '### DevDone · FX Watchlist' >> "$GITHUB_STEP_SUMMARY"
+            echo >> "$GITHUB_STEP_SUMMARY"
+            sed 's/^/    /' "$RUNNER_TEMP/devdone-result.txt" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Save report and screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: devdone-proof
-          path: |
-            .devdone/proof
-            .devdone/metrics.jsonl
+          name: devdone-evidence
+          path: ${{ runner.temp }}/devdone-evidence
+          retention-days: 7
           if-no-files-found: ignore
-
-      - name: Verify the evidence bundle
-        if: always()
-        run: |
-          DIGEST=$(node --input-type=module -e '
-            import { readFileSync } from "node:fs";
-            const summary = JSON.parse(readFileSync("/tmp/devdone-verify.json", "utf8"));
-            if (!summary.manifestSha256) {
-              console.error("verify JSON is missing manifestSha256");
-              process.exit(1);
-            }
-            process.stdout.write(summary.manifestSha256);
-          ')
-          echo "Bundle digest: $DIGEST"
-          devdone verify-bundle .devdone/proof --commit "$GITHUB_SHA" --spec specs/001-fx-watchlist/spec.md --digest "$DIGEST"
-
-      - name: Fail if verify exited non-zero
-        if: always()
-        run: |
-          code="${{ steps.verify.outputs.exit_code }}"
-          echo "DevDone exit code: ${code:-missing}"
-          if [ "$code" != "0" ]; then
-            exit 1
-          fi
