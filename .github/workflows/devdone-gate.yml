@@ -3,17 +3,19 @@ name: DevDone Gate
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
 
 jobs:
   gate:
-    name: Verify FX Watchlist with DevDone 0.2.0
+    name: Verify FX Watchlist with DevDone 0.3.0
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login == github.repository_owner &&
-      github.actor == github.repository_owner
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -31,7 +33,7 @@ jobs:
 
       - name: Install published DevDone from npm
         run: |
-          npm install --prefix "$RUNNER_TEMP/devdone-tool" --ignore-scripts --no-audit --no-fund devdone@0.2.0
+          npm install --prefix "$RUNNER_TEMP/devdone-tool" --ignore-scripts --no-audit --no-fund devdone@0.3.0
           "$RUNNER_TEMP/devdone-tool/node_modules/.bin/devdone" --help
 
       - name: Verify the Spec Kit requirements with GPT-5.4
@@ -46,7 +48,7 @@ jobs:
           DEVDONE_EXPLORATION_BROWSER: chrome
         run: |
           "$RUNNER_TEMP/devdone-tool/node_modules/.bin/devdone" verify \
-            --spec specs/001-fx-watchlist/spec.md --app-dir dist \
+            --app-dir dist \
             --out "$RUNNER_TEMP/devdone-evidence" > "$RUNNER_TEMP/devdone-result.txt"
 
       - name: Show verdicts and usage in the job summary
