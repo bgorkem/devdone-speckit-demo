@@ -51,32 +51,22 @@ jobs:
             --app-dir dist \
             --out "$RUNNER_TEMP/devdone-evidence" > "$RUNNER_TEMP/devdone-result.txt"
 
+      - name: Show verdicts and usage in the job summary
+        if: always()
+        run: |
+          if test -s "$RUNNER_TEMP/devdone-result.txt"; then
+            echo '### DevDone · FX Watchlist' >> "$GITHUB_STEP_SUMMARY"
+            echo >> "$GITHUB_STEP_SUMMARY"
+            # Keep model output in an indented code block so it cannot add Markdown links.
+            sed -e 's/^✓ PASS/✅ PASS/' -e 's/^✗ FAIL/❌ FAIL/' -e 's/^? UNCLEAR/❓ UNCLEAR/' \
+                -e '/^Report    /d' -e 's/^/    /' "$RUNNER_TEMP/devdone-result.txt" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Save report and screenshots
         if: always()
-        id: evidence
         uses: actions/upload-artifact@v7
         with:
           name: devdone-evidence
           path: ${{ runner.temp }}/devdone-evidence
           retention-days: 7
           if-no-files-found: ignore
-
-      - name: Show verdicts and usage in the job summary
-        if: always()
-        env:
-          EVIDENCE_URL: ${{ steps.evidence.outputs.artifact-url }}
-        run: |
-          {
-            echo '### DevDone · FX Watchlist'
-            echo
-            if test -n "$EVIDENCE_URL"; then
-              printf '[Download evidence (ZIP)](%s) · Report and numbered screenshots · Available for 7 days\n\n' "$EVIDENCE_URL"
-            fi
-            if test -s "$RUNNER_TEMP/devdone-result.txt"; then
-              # Keep model output in an indented code block so it cannot add Markdown links.
-              sed -e 's/^✓ PASS/✅ PASS/' -e 's/^✗ FAIL/❌ FAIL/' -e 's/^? UNCLEAR/❓ UNCLEAR/' \
-                  -e '/^Report    /d' -e 's/^/    /' "$RUNNER_TEMP/devdone-result.txt"
-            else
-              echo 'No DevDone output. See the job log for details.'
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"

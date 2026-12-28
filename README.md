@@ -57,6 +57,6 @@ export DEVDONE_MODEL_BUDGET_TOKENS=128000
 
 Only owner-authored, owner-triggered PRs from this repository targeting main run the gate. Set the Actions secret `DEVDONE_MODEL_API_KEY` for the verification step. The optional variable `DEVDONE_MODEL_BUDGET_TOKENS` defaults to 128000. Estimated spending is limited to 50 cents per run. Check provider billing for actual charges.
 
-Editing the PR description also triggers verification. Open the Actions job summary to check the selected specification, findings and usage. Use **Download evidence (ZIP)** in the summary within seven days. Open `report.json` or match the numbered screenshots in the ZIP to the filenames beside each finding. This public demo uses synthetic data. Keep private information out of the app and spec.
+Editing the PR description also triggers verification. Open the Actions job summary to check the selected specification, findings and usage. Download the `devdone-evidence` artifact within seven days for report.json and the numbered screenshots. This public demo uses synthetic data. Keep private information out of the app and spec.
 
 The job passes if all reported findings pass. Failed or unclear findings return exit 2. Operational errors return exit 1. Review the evidence for missed requirements before merging.
