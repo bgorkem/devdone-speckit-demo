@@ -30,6 +30,11 @@ export default function App() {
     setQuery("");
   }
 
+  /** Remove the selected symbol from the full watchlist, preserving the current filters. */
+  function deletePair(symbol: string) {
+    setPairs((current) => current.filter((pair) => pair.symbol !== symbol));
+  }
+
   function addPair(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const symbol = normalizeSymbol(pairInput);
@@ -116,6 +121,7 @@ export default function App() {
             <th>Bid</th>
             <th>Ask</th>
             <th>Daily change</th>
+            <th>Action</th>
           </tr>
         </thead>
         <tbody>
@@ -126,6 +132,15 @@ export default function App() {
               <td>{`Bid ${pair.bid}`}</td>
               <td>{`Ask ${pair.ask}`}</td>
               <td>{`Change ${pair.dailyChange}`}</td>
+              <td>
+                <button
+                  type="button"
+                  aria-label={`Delete ${pair.symbol}`}
+                  onClick={() => deletePair(pair.symbol)}
+                >
+                  Delete
+                </button>
+              </td>
             </tr>
           ))}
         </tbody>
