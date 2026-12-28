@@ -7,6 +7,12 @@ deterministic React + Vite + TypeScript board with two Spec Kit features.
 - [001 · Watchlist, filtering and addition](specs/001-fx-watchlist/spec.md)
 - [002 · Delete a currency pair](specs/002-delete-from-watchlist/spec.md)
 
+## DevDone in GitHub Actions
+
+In [run #9](https://github.com/bgorkem/devdone-speckit-demo/actions/runs/52195150273), DevDone followed the [deletion spec](specs/002-delete-from-watchlist/spec.md) linked in [PR #2](https://github.com/bgorkem/devdone-speckit-demo/pull/2). It checked the Delete buttons, removed GBP/USD and confirmed that the four remaining pairs stayed in order. **All three checks passed.**
+
+![GitHub Actions summary showing three passing checks, screenshot references, token usage and estimated cost](docs/images/devdone-watchlist-run.png)
+
 ## Seeded pairs
 
 | Pair | Group | Bid | Ask | Daily change |
